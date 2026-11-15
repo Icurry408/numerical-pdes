@@ -1,0 +1,193 @@
+\documentclass[10pt]{article}
+
+\usepackage[margin=0.7in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{float}
+\usepackage[hidelinks]{hyperref}
+
+% Spacing and formatting
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\setlength{\textfloatsep}{7pt}
+\setlength{\intextsep}{6pt}
+\captionsetup{font=small,skip=3pt}
+
+\title{\vspace{-1.5cm}
+Exploring the Force-Coupling Method for Poisson Problems}
+\author{Isaac Curry}
+\date{}
+
+\begin{document}
+\maketitle
+\vspace{-0.7cm}
+
+
+
+\section*{Introduction and Numerical Method}
+
+This project explores the immersed-boundary method (IBM),
+specifically a force-coupling formulation, through numerical
+implementation and experimentation. The objective was to
+understand how internal boundary constraints can be imposed
+on a fixed Cartesian grid, investigate the numerical behavior
+of the method, and extend the approach to something more
+interesting.
+
+We consider the two-dimensional Poisson equation
+$\Delta u=f$ on $\Omega=[0,2\pi]^2$, with prescribed
+Dirichlet conditions. The Cartesian Laplacian was approximated
+using the standard five-point finite-difference stencil.
+A Gaussian regularized delta function with width $a=1.2h$
+was used to spread immersed-boundary forces and interpolate
+the solution without rebuilding the Cartesian grid.
+
+The coupled system is
+\begin{equation}
+\begin{bmatrix}
+L_h & -h^2S\\
+J & 0
+\end{bmatrix}
+\begin{bmatrix}u\\q\end{bmatrix}
+=
+\begin{bmatrix}b\\g\end{bmatrix},
+\end{equation}
+where $S$ and $J$ are the spreading and interpolation
+operators, respectively, and $q$ is the unknown boundary
+forcing. Numerical operators were constructed as functions in MATLAB, 
+and the system was solved using matrix-free GMRES
+without a preconditioner.
+
+\section*{Numerical Experiments}
+
+The initial solver used the manufactured solution
+$u_{\mathrm{exact}}=\cos(2x)\sin(2y)$, with
+$f=-8u_{\mathrm{exact}}$, to compare the standard Poisson
+discretization against a circular immersed boundary of
+radius one centered at $(\pi,\pi)$.
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=0.90\linewidth]
+        {figures/poisson_IB_comparison.pdf}
+    \caption{Standard and immersed-boundary Poisson solutions
+    for $N=80$. The black curve identifies the immersed
+    boundary.}
+    \label{fig:comparison}
+\end{figure}
+
+\par
+\vspace{10pt}
+\noindent
+\begin{minipage}[c]{0.43\textwidth}
+    Table~\ref{tab:convergence} shows that grid refinement
+    produced approximately second-order convergence for
+    the immersed-boundary formulation, although this
+    differed from the anticipated rate.
+\end{minipage}
+\hfill
+\begin{minipage}[c]{0.54\textwidth}
+    \centering
+    \captionof{table}{Maximum errors under grid refinement,
+    with $N_{\mathrm{IB}}=N$.}
+    \label{tab:convergence}
+    \small
+    \begin{tabular}{rrrr}
+        \toprule
+        $N$ & Standard error & IB error & IB order\\
+        \midrule
+        40  & $8.63\times10^{-3}$ & $1.38\times10^{-1}$ & ---\\
+        80  & $2.15\times10^{-3}$ & $3.37\times10^{-2}$ & 2.03\\
+        160 & $5.37\times10^{-4}$ & $8.25\times10^{-3}$ & 2.03\\
+        \bottomrule
+    \end{tabular}
+\end{minipage}
+
+\newpage
+
+To examine immersed-boundary resolution, the Cartesian grid
+was fixed at $N=80$ while $N_{\mathrm{IB}}$ was varied.
+Increasing the number of boundary points did not produce
+consistent improvements in accuracy, with the maximum error
+eventually stabilizing near $3.37\times10^{-2}$.
+Meanwhile, the computational cost generally increased.
+This suggested that refining the immersed boundary
+alone may offer diminishing returns once the Cartesian
+discretization becomes the limiting factor.
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=0.78\linewidth]
+        {figures/problem2_spacing.png}
+    \caption{Maximum error and GMRES computation time
+    versus immersed-boundary point count at $N=80$.}
+    \label{fig:spacing}
+\end{figure}
+
+\section*{Homogeneous Poisson Problem}
+
+The next problem considered the homogeneous Poisson
+equation, $\Delta u=0$, with zero Dirichlet conditions
+on the outer Cartesian boundary and prescribed nonzero
+values along the immersed circle. The same force-coupling
+formulation was used, with the bulk forcing removed.
+The resulting solution is harmonic away from the immersed
+boundary, with its nontrivial structure determined by
+the internal boundary conditions.
+
+\begin{figure}[!ht]
+    \centering
+    \includegraphics[width=0.55\linewidth]
+        {figures/min_surf.pdf}
+    \caption{Solution of the homogeneous Poisson problem
+    with prescribed values on the immersed circle and
+    zero outer boundary conditions.}
+    \label{fig:minsurface}
+\end{figure}
+
+
+\section*{Exploratory Extension: Rotating Immersed Boundary}
+
+To explore the flexibility of the formulation, I decided to 
+create a rotating immersed boundary. The circular IB was 
+replaced with a three-lobed curve,
+\begin{equation}
+    r(\theta)=1.4[1+0.35\cos(3\theta)].
+\end{equation}
+The new boundary was rotated through $120^\circ$ over 80 frames,
+while the Cartesian grid remained fixed. At each orientation,
+the immersed-boundary coordinates and prescribed Dirichlet
+values were updated, and the spreading and interpolation
+operators were reevaluated before solving the coupled system.
+
+The repeated solves required adjusting the GMRES tolerance
+to $10^{-6}$ to obtain convergence across the rotating
+geometries. The resulting animation illustrates how the
+solution responds to changes in the internal boundary.
+Although the geometry rotates, each frame is an independent
+steady-state Poisson solution rather than a time-dependent
+PDE.
+
+\noindent
+\textbf{Animation:}
+\href{https://github.com/USERNAME/numerical-pdes/blob/main/hw2/figures/rotating_flower.mp4}
+{View Rotating Immersed Boundary Animation}
+
+\section*{Results and Discussion}
+
+The IB errors for the initial solver remained consistently 
+larger than those of the standard Poisson solver, suggesting
+that the additional boundary treatment introduced a significant
+source of numerical error. This discrepancy was not resolved 
+despite investigations, and it remains a topic for further pursuit. 
+
+This was also my first experience implementing the numerical
+operators as separate MATLAB functions. Although initially
+unfamiliar, this approach proved more intuitive for organizing
+the calculations and made the operator implementation much more organized 
+and readily available for reuse. I learned the new skill of 
+generating a short video for this project, too, but I look forward 
+to actual time-dependent simulations in the future.
+\end{document}

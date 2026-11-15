@@ -1,0 +1,4 @@
+N_original,h_original,IB_Error_original,Order_original,Poisson_Error_original,IB_Difference_original
+40,0.15708,0.1379242,NaN,0.0086326,0.13009
+80,0.07854,0.03367073,2.0343,0.0021484,0.031843
+160,0.03927,0.008250902,2.0289,0.00053673,0.0077776
